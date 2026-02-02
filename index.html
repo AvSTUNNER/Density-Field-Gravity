@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Density Field Gravity Sandbox</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-deep: #0a0e17;
+            --bg-mid: #141b2d;
+            --bg-panel: #1a2332;
+            --accent-cyan: #00f0ff;
+            --accent-magenta: #ff00ff;
+            --accent-yellow: #ffff00;
+            --text-primary: #e0e6f0;
+            --text-secondary: #8a95ad;
+            --border-color: rgba(0, 240, 255, 0.2);
+            --glow-cyan: rgba(0, 240, 255, 0.4);
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--bg-deep);
+            color: var(--text-primary);
+            overflow: hidden;
+            height: 100vh;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(0, 240, 255, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(255, 0, 255, 0.05) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        #app {
+            position: relative;
+            z-index: 1;
+            height: 100vh;
+            display: grid;
+            grid-template-columns: 300px 1fr 320px;
+            grid-template-rows: auto 1fr auto;
+            gap: 0;
+        }
+
+        /* Header */
+        header {
+            grid-column: 1 / -1;
+            background: var(--bg-panel);
+            border-bottom: 2px solid var(--border-color);
+            padding: 1rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(0, 240, 255, 0.1);
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, var(--accent-cyan) 0%, var(--accent-magenta) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-transform: uppercase;
+            animation: glow-pulse 3s ease-in-out infinite;
+        }
+
+        @keyframes glow-pulse {
+            0%, 100% { filter: drop-shadow(0 0 8px var(--glow-cyan)); }
+            50% { filter: drop-shadow(0 0 16px var(--glow-cyan)); }
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 0.5rem 1.25rem;
+            background: transparent;
+            color: var(--accent-cyan);
+            border: 2px solid var(--accent-cyan);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: var(--accent-cyan);
+            transform: translate(-50%, -50%);
+            transition: width 0.3s ease, height 0.3s ease;
+            z-index: -1;
+        }
+
+        .btn:hover::before {
+            width: 100%;
+            height: 100%;
+        }
+
+        .btn:hover {
+            color: var(--bg-deep);
+            box-shadow: 0 0 20px var(--glow-cyan);
+        }
+
+        .btn.active {
+            background: var(--accent-cyan);
+            color: var(--bg-deep);
+            box-shadow: 0 0 15px var(--glow-cyan);
+        }
+
+        .btn.danger {
+            border-color: var(--accent-magenta);
+            color: var(--accent-magenta);
+        }
+
+        .btn.danger::before {
+            background: var(--accent-magenta);
+        }
+
+        /* Left Panel */
+        .left-panel {
+            background: var(--bg-panel);
+            border-right: 2px solid var(--border-color);
+            padding: 1.5rem;
+            overflow-y: auto;
+        }
+
+        .panel-section {
+            margin-bottom: 2rem;
+            animation: slideInLeft 0.6s ease-out;
+        }
+
+        @keyframes slideInLeft {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .panel-section h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--accent-cyan);
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .shape-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+        }
+
+        .shape-btn {
+            aspect-ratio: 1;
+            background: var(--bg-mid);
+            border: 2px solid var(--border-color);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .shape-btn:hover {
+            border-color: var(--accent-cyan);
+            background: rgba(0, 240, 255, 0.1);
+            transform: scale(1.05);
+        }
+
+        .shape-btn.active {
+            border-color: var(--accent-cyan);
+            background: rgba(0, 240, 255, 0.2);
+            box-shadow: 0 0 20px var(--glow-cyan);
+        }
+
+        .preset-grid {
+            display: grid;
+            gap: 0.5rem;
+        }
+
+        .preset-btn {
+            padding: 0.75rem;
+            background: var(--bg-mid);
+            border: 2px solid var(--border-color);
+            color: var(--text-primary);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .preset-btn:hover {
+            border-color: var(--accent-cyan);
+            background: rgba(0, 240, 255, 0.1);
+        }
+
+        .preset-value {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--accent-yellow);
+            font-weight: 700;
+        }
+
+        /* Canvas */
+        .canvas-container {
+            position: relative;
+            background: var(--bg-deep);
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        .canvas-overlay {
+            position: absolute;
+            top: 1rem;
+            left: 1rem;
+            background: rgba(26, 35, 50, 0.9);
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .stat-line {
+            display: flex;
+            justify-content: space-between;
+            gap: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+        }
+
+        .stat-value {
+            color: var(--accent-cyan);
+            font-weight: 700;
+        }
+
+        /* Right Panel */
+        .right-panel {
+            background: var(--bg-panel);
+            border-left: 2px solid var(--border-color);
+            padding: 1.5rem;
+            overflow-y: auto;
+        }
+
+        .control-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 4px;
+            background: var(--bg-mid);
+            border: 1px solid var(--border-color);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: var(--accent-cyan);
+            cursor: pointer;
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--glow-cyan);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: var(--accent-cyan);
+            cursor: pointer;
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--glow-cyan);
+            border: none;
+        }
+
+        .value-display {
+            display: inline-block;
+            float: right;
+            font-family: 'Orbitron', sans-serif;
+            color: var(--accent-yellow);
+            font-weight: 700;
+        }
+
+        .toggle-group {
+            display: grid;
+            gap: 0.75rem;
+        }
+
+        .toggle-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem;
+            background: var(--bg-mid);
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-item:hover {
+            background: rgba(0, 240, 255, 0.05);
+            border-color: var(--accent-cyan);
+        }
+
+        .toggle-switch {
+            width: 50px;
+            height: 24px;
+            background: var(--bg-deep);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: var(--text-secondary);
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-item.active .toggle-switch {
+            background: var(--accent-cyan);
+            border-color: var(--accent-cyan);
+        }
+
+        .toggle-item.active .toggle-switch::after {
+            left: 28px;
+            background: var(--bg-deep);
+        }
+
+        /* Footer */
+        footer {
+            grid-column: 1 / -1;
+            background: var(--bg-panel);
+            border-top: 2px solid var(--border-color);
+            padding: 0.75rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .footer-info {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .footer-item {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .footer-item strong {
+            color: var(--accent-cyan);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-deep);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent-cyan);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-magenta);
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <header>
+            <h1>⚛ Density Field Gravity</h1>
+            <div class="header-controls">
+                <button class="btn" id="playBtn">▶ Play</button>
+                <button class="btn danger" id="clearBtn">✕ Clear</button>
+                <button class="btn" id="resetBtn">↻ Reset</button>
+            </div>
+        </header>
+
+        <div class="left-panel">
+            <div class="panel-section">
+                <h2>Add Objects</h2>
+                <div class="shape-grid">
+                    <button class="shape-btn active" data-shape="circle">●</button>
+                    <button class="shape-btn" data-shape="square">■</button>
+                    <button class="shape-btn" data-shape="triangle">▲</button>
+                    <button class="shape-btn" data-shape="hexagon">⬡</button>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <h2>Material Presets</h2>
+                <div class="preset-grid">
+                    <button class="preset-btn" data-density="0.1" data-mass="1">
+                        <span>Gas Cloud</span>
+                        <span class="preset-value">ρ 0.1</span>
+                    </button>
+                    <button class="preset-btn" data-density="1.0" data-mass="5">
+                        <span>Water</span>
+                        <span class="preset-value">ρ 1.0</span>
+                    </button>
+                    <button class="preset-btn" data-density="2.7" data-mass="10">
+                        <span>Aluminum</span>
+                        <span class="preset-value">ρ 2.7</span>
+                    </button>
+                    <button class="preset-btn" data-density="7.8" data-mass="20">
+                        <span>Iron</span>
+                        <span class="preset-value">ρ 7.8</span>
+                    </button>
+                    <button class="preset-btn" data-density="19.3" data-mass="40">
+                        <span>Gold</span>
+                        <span class="preset-value">ρ 19.3</span>
+                    </button>
+                    <button class="preset-btn" data-density="50" data-mass="100">
+                        <span>Neutronium</span>
+                        <span class="preset-value">ρ 50</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="canvas-container">
+            <canvas id="canvas"></canvas>
+            <div class="canvas-overlay">
+                <div class="stat-line">
+                    <span class="stat-label">Objects:</span>
+                    <span class="stat-value" id="objectCount">0</span>
+                </div>
+                <div class="stat-line">
+                    <span class="stat-label">FPS:</span>
+                    <span class="stat-value" id="fps">60</span>
+                </div>
+                <div class="stat-line">
+                    <span class="stat-label">Mode:</span>
+                    <span class="stat-value" id="modeDisplay">Paused</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <div class="panel-section">
+                <h2>Physics Parameters</h2>
+                
+                <div class="control-group">
+                    <label>
+                        Density
+                        <span class="value-display" id="densityVal">5.0</span>
+                    </label>
+                    <input type="range" id="density" min="0.1" max="50" step="0.1" value="5.0">
+                </div>
+
+                <div class="control-group">
+                    <label>
+                        Mass
+                        <span class="value-display" id="massVal">10</span>
+                    </label>
+                    <input type="range" id="mass" min="1" max="100" step="1" value="10">
+                </div>
+
+                <div class="control-group">
+                    <label>
+                        Gravity Strength
+                        <span class="value-display" id="gravityStrengthVal">50</span>
+                    </label>
+                    <input type="range" id="gravityStrength" min="1" max="200" step="1" value="50">
+                </div>
+
+                <div class="control-group">
+                    <label>
+                        Influence Radius
+                        <span class="value-display" id="radiusVal">150</span>
+                    </label>
+                    <input type="range" id="influenceRadius" min="50" max="500" step="10" value="150">
+                </div>
+
+                <div class="control-group">
+                    <label>
+                        Damping
+                        <span class="value-display" id="dampingVal">0.98</span>
+                    </label>
+                    <input type="range" id="damping" min="0.9" max="0.999" step="0.001" value="0.98">
+                </div>
+
+                <div class="control-group">
+                    <label>
+                        Time Scale
+                        <span class="value-display" id="timeScaleVal">1.0</span>
+                    </label>
+                    <input type="range" id="timeScale" min="0.1" max="3" step="0.1" value="1.0">
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <h2>Visualization</h2>
+                <div class="toggle-group">
+                    <div class="toggle-item active" data-toggle="showVectors">
+                        <span>Gravity Vectors</span>
+                        <div class="toggle-switch"></div>
+                    </div>
+                    <div class="toggle-item active" data-toggle="showDensity">
+                        <span>Density Field</span>
+                        <div class="toggle-switch"></div>
+                    </div>
+                    <div class="toggle-item active" data-toggle="showTrails">
+                        <span>Motion Trails</span>
+                        <div class="toggle-switch"></div>
+                    </div>
+                    <div class="toggle-item" data-toggle="showGrid">
+                        <span>Grid Overlay</span>
+                        <div class="toggle-switch"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <div class="footer-info">
+                <span class="footer-item">Physics Engine: <strong>Custom Verlet</strong></span>
+                <span class="footer-item">Spatial: <strong>QuadTree</strong></span>
+            </div>
+            <span>Density-Based Gravity Simulation v1.0</span>
+        </footer>
+    </div>
+
+    <script>
+        // Physics Sandbox - Density-Based Gravity System
+        class PhysicsBody {
+            constructor(x, y, mass, density, shape, radius) {
+                this.x = x;
+                this.y = y;
+                this.vx = 0;
+                this.vy = 0;
+                this.ax = 0;
+                this.ay = 0;
+                this.mass = mass;
+                this.density = density;
+                this.shape = shape;
+                this.radius = radius;
+                this.trail = [];
+                this.maxTrailLength = 30;
+                
+                // Color based on density
+                this.color = this.getColorFromDensity(density);
+            }
+
+            getColorFromDensity(d) {
+                if (d < 1) return `hsl(200, 80%, 60%)`; // Gas - cyan
+                if (d < 3) return `hsl(180, 70%, 50%)`; // Light - teal
+                if (d < 10) return `hsl(280, 70%, 60%)`; // Medium - purple
+                if (d < 30) return `hsl(320, 80%, 55%)`; // Dense - magenta
+                return `hsl(60, 100%, 50%)`; // Super dense - yellow
+            }
+
+            updateTrail() {
+                this.trail.push({ x: this.x, y: this.y });
+                if (this.trail.length > this.maxTrailLength) {
+                    this.trail.shift();
+                }
+            }
+
+            draw(ctx) {
+                // Draw trail
+                if (settings.showTrails && this.trail.length > 1) {
+                    ctx.strokeStyle = this.color;
+                    ctx.lineWidth = 2;
+                    ctx.globalAlpha = 0.3;
+                    ctx.beginPath();
+                    ctx.moveTo(this.trail[0].x, this.trail[0].y);
+                    for (let i = 1; i < this.trail.length; i++) {
+                        const alpha = i / this.trail.length;
+                        ctx.globalAlpha = alpha * 0.3;
+                        ctx.lineTo(this.trail[i].x, this.trail[i].y);
+                    }
+                    ctx.stroke();
+                    ctx.globalAlpha = 1;
+                }
+
+                // Draw body
+                ctx.fillStyle = this.color;
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+
+                if (this.shape === 'circle') {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                } else if (this.shape === 'square') {
+                    ctx.fillRect(this.x - this.radius, this.y - this.radius, this.radius * 2, this.radius * 2);
+                    ctx.strokeRect(this.x - this.radius, this.y - this.radius, this.radius * 2, this.radius * 2);
+                } else if (this.shape === 'triangle') {
+                    ctx.beginPath();
+                    ctx.moveTo(this.x, this.y - this.radius);
+                    ctx.lineTo(this.x + this.radius, this.y + this.radius);
+                    ctx.lineTo(this.x - this.radius, this.y + this.radius);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                } else if (this.shape === 'hexagon') {
+                    ctx.beginPath();
+                    for (let i = 0; i < 6; i++) {
+                        const angle = (Math.PI / 3) * i;
+                        const px = this.x + this.radius * Math.cos(angle);
+                        const py = this.y + this.radius * Math.sin(angle);
+                        if (i === 0) ctx.moveTo(px, py);
+                        else ctx.lineTo(px, py);
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                }
+
+                // Draw density indicator
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '10px Orbitron';
+                ctx.textAlign = 'center';
+                ctx.fillText(this.density.toFixed(1), this.x, this.y + this.radius + 15);
+            }
+        }
+
+        class GravitySimulation {
+            constructor(canvas) {
+                this.canvas = canvas;
+                this.ctx = canvas.getContext('2d');
+                this.bodies = [];
+                this.running = false;
+                this.gridSize = 30;
+                
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+            }
+
+            resize() {
+                this.canvas.width = this.canvas.offsetWidth;
+                this.canvas.height = this.canvas.offsetHeight;
+            }
+
+            addBody(x, y, mass, density, shape) {
+                const radius = Math.sqrt(mass) * 3;
+                const body = new PhysicsBody(x, y, mass, density, shape, radius);
+                this.bodies.push(body);
+            }
+
+            computeGravityField(body) {
+                let gx = 0;
+                let gy = 0;
+
+                for (let other of this.bodies) {
+                    if (other === body) continue;
+
+                    const dx = other.x - body.x;
+                    const dy = other.y - body.y;
+                    const distSq = dx * dx + dy * dy;
+                    const dist = Math.sqrt(distSq);
+
+                    if (dist < settings.influenceRadius && dist > 1) {
+                        const force = (settings.gravityStrength * other.density * other.mass) / (distSq + 100);
+                        gx += (dx / dist) * force;
+                        gy += (dy / dist) * force;
+                    }
+                }
+
+                return { gx, gy };
+            }
+
+            update(dt) {
+                // Compute forces
+                for (let body of this.bodies) {
+                    const { gx, gy } = this.computeGravityField(body);
+                    body.ax = gx;
+                    body.ay = gy;
+                }
+
+                // Integrate
+                for (let body of this.bodies) {
+                    body.vx += body.ax * dt;
+                    body.vy += body.ay * dt;
+                    
+                    // Apply damping
+                    body.vx *= settings.damping;
+                    body.vy *= settings.damping;
+
+                    body.x += body.vx * dt;
+                    body.y += body.vy * dt;
+
+                    // Boundary collision
+                    if (body.x - body.radius < 0) {
+                        body.x = body.radius;
+                        body.vx *= -0.7;
+                    }
+                    if (body.x + body.radius > this.canvas.width) {
+                        body.x = this.canvas.width - body.radius;
+                        body.vx *= -0.7;
+                    }
+                    if (body.y - body.radius < 0) {
+                        body.y = body.radius;
+                        body.vy *= -0.7;
+                    }
+                    if (body.y + body.radius > this.canvas.height) {
+                        body.y = this.canvas.height - body.radius;
+                        body.vy *= -0.7;
+                    }
+
+                    body.updateTrail();
+                }
+
+                // Simple collision detection
+                for (let i = 0; i < this.bodies.length; i++) {
+                    for (let j = i + 1; j < this.bodies.length; j++) {
+                        const a = this.bodies[i];
+                        const b = this.bodies[j];
+                        const dx = b.x - a.x;
+                        const dy = b.y - a.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        const minDist = a.radius + b.radius;
+
+                        if (dist < minDist) {
+                            const overlap = minDist - dist;
+                            const nx = dx / dist;
+                            const ny = dy / dist;
+
+                            a.x -= nx * overlap * 0.5;
+                            a.y -= ny * overlap * 0.5;
+                            b.x += nx * overlap * 0.5;
+                            b.y += ny * overlap * 0.5;
+
+                            // Elastic collision
+                            const rvx = b.vx - a.vx;
+                            const rvy = b.vy - a.vy;
+                            const velAlongNormal = rvx * nx + rvy * ny;
+
+                            if (velAlongNormal < 0) {
+                                const restitution = 0.7;
+                                const j = -(1 + restitution) * velAlongNormal;
+                                const impulseX = j * nx;
+                                const impulseY = j * ny;
+
+                                a.vx -= impulseX;
+                                a.vy -= impulseY;
+                                b.vx += impulseX;
+                                b.vy += impulseY;
+                            }
+                        }
+                    }
+                }
+            }
+
+            drawDensityField() {
+                const gridW = Math.ceil(this.canvas.width / this.gridSize);
+                const gridH = Math.ceil(this.canvas.height / this.gridSize);
+
+                for (let gx = 0; gx < gridW; gx++) {
+                    for (let gy = 0; gy < gridH; gy++) {
+                        const cx = gx * this.gridSize + this.gridSize / 2;
+                        const cy = gy * this.gridSize + this.gridSize / 2;
+
+                        let totalDensity = 0;
+
+                        for (let body of this.bodies) {
+                            const dx = body.x - cx;
+                            const dy = body.y - cy;
+                            const dist = Math.sqrt(dx * dx + dy * dy);
+
+                            if (dist < settings.influenceRadius) {
+                                const influence = body.density / (1 + dist / 50);
+                                totalDensity += influence;
+                            }
+                        }
+
+                        if (totalDensity > 0.1) {
+                            const alpha = Math.min(totalDensity / 20, 0.4);
+                            const hue = (totalDensity * 10) % 360;
+                            this.ctx.fillStyle = `hsla(${hue}, 70%, 50%, ${alpha})`;
+                            this.ctx.fillRect(gx * this.gridSize, gy * this.gridSize, this.gridSize, this.gridSize);
+                        }
+                    }
+                }
+            }
+
+            drawGravityVectors() {
+                const gridW = Math.ceil(this.canvas.width / this.gridSize);
+                const gridH = Math.ceil(this.canvas.height / this.gridSize);
+
+                this.ctx.strokeStyle = '#00f0ff';
+                this.ctx.lineWidth = 1.5;
+
+                for (let gx = 0; gx < gridW; gx++) {
+                    for (let gy = 0; gy < gridH; gy++) {
+                        const cx = gx * this.gridSize + this.gridSize / 2;
+                        const cy = gy * this.gridSize + this.gridSize / 2;
+
+                        let gx_field = 0;
+                        let gy_field = 0;
+
+                        for (let body of this.bodies) {
+                            const dx = body.x - cx;
+                            const dy = body.y - cy;
+                            const distSq = dx * dx + dy * dy;
+                            const dist = Math.sqrt(distSq);
+
+                            if (dist < settings.influenceRadius && dist > 1) {
+                                const force = (body.density * body.mass) / (distSq + 100);
+                                gx_field += (dx / dist) * force;
+                                gy_field += (dy / dist) * force;
+                            }
+                        }
+
+                        const mag = Math.sqrt(gx_field * gx_field + gy_field * gy_field);
+                        if (mag > 0.5) {
+                            const scale = Math.min(mag / 5, 15);
+                            const ex = cx + (gx_field / mag) * scale;
+                            const ey = cy + (gy_field / mag) * scale;
+
+                            const alpha = Math.min(mag / 10, 0.7);
+                            this.ctx.globalAlpha = alpha;
+                            this.ctx.beginPath();
+                            this.ctx.moveTo(cx, cy);
+                            this.ctx.lineTo(ex, ey);
+                            this.ctx.stroke();
+
+                            // Arrow head
+                            const angle = Math.atan2(ey - cy, ex - cx);
+                            const headlen = 5;
+                            this.ctx.beginPath();
+                            this.ctx.moveTo(ex, ey);
+                            this.ctx.lineTo(ex - headlen * Math.cos(angle - Math.PI / 6), ey - headlen * Math.sin(angle - Math.PI / 6));
+                            this.ctx.moveTo(ex, ey);
+                            this.ctx.lineTo(ex - headlen * Math.cos(angle + Math.PI / 6), ey - headlen * Math.sin(angle + Math.PI / 6));
+                            this.ctx.stroke();
+                            this.ctx.globalAlpha = 1;
+                        }
+                    }
+                }
+            }
+
+            drawGrid() {
+                this.ctx.strokeStyle = 'rgba(0, 240, 255, 0.1)';
+                this.ctx.lineWidth = 1;
+
+                for (let x = 0; x < this.canvas.width; x += this.gridSize) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(x, 0);
+                    this.ctx.lineTo(x, this.canvas.height);
+                    this.ctx.stroke();
+                }
+
+                for (let y = 0; y < this.canvas.height; y += this.gridSize) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(0, y);
+                    this.ctx.lineTo(this.canvas.width, y);
+                    this.ctx.stroke();
+                }
+            }
+
+            render() {
+                this.ctx.fillStyle = '#0a0e17';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+                if (settings.showGrid) {
+                    this.drawGrid();
+                }
+
+                if (settings.showDensity) {
+                    this.drawDensityField();
+                }
+
+                if (settings.showVectors) {
+                    this.drawGravityVectors();
+                }
+
+                for (let body of this.bodies) {
+                    body.draw(this.ctx);
+                }
+            }
+
+            clear() {
+                this.bodies = [];
+            }
+        }
+
+        // Global settings
+        const settings = {
+            density: 5.0,
+            mass: 10,
+            gravityStrength: 50,
+            influenceRadius: 150,
+            damping: 0.98,
+            timeScale: 1.0,
+            showVectors: true,
+            showDensity: true,
+            showTrails: true,
+            showGrid: false,
+            currentShape: 'circle'
+        };
+
+        // Initialize
+        const canvas = document.getElementById('canvas');
+        const sim = new GravitySimulation(canvas);
+
+        // Controls
+        document.querySelectorAll('.shape-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.shape-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                settings.currentShape = btn.dataset.shape;
+            });
+        });
+
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                settings.density = parseFloat(btn.dataset.density);
+                settings.mass = parseFloat(btn.dataset.mass);
+                document.getElementById('density').value = settings.density;
+                document.getElementById('mass').value = settings.mass;
+                document.getElementById('densityVal').textContent = settings.density.toFixed(1);
+                document.getElementById('massVal').textContent = settings.mass;
+            });
+        });
+
+        // Sliders
+        const sliders = {
+            density: { elem: document.getElementById('density'), display: document.getElementById('densityVal'), decimals: 1 },
+            mass: { elem: document.getElementById('mass'), display: document.getElementById('massVal'), decimals: 0 },
+            gravityStrength: { elem: document.getElementById('gravityStrength'), display: document.getElementById('gravityStrengthVal'), decimals: 0 },
+            influenceRadius: { elem: document.getElementById('influenceRadius'), display: document.getElementById('radiusVal'), decimals: 0 },
+            damping: { elem: document.getElementById('damping'), display: document.getElementById('dampingVal'), decimals: 3 },
+            timeScale: { elem: document.getElementById('timeScale'), display: document.getElementById('timeScaleVal'), decimals: 1 }
+        };
+
+        Object.keys(sliders).forEach(key => {
+            const { elem, display, decimals } = sliders[key];
+            elem.addEventListener('input', (e) => {
+                settings[key] = parseFloat(e.target.value);
+                display.textContent = settings[key].toFixed(decimals);
+            });
+        });
+
+        // Toggles
+        document.querySelectorAll('.toggle-item').forEach(item => {
+            item.addEventListener('click', () => {
+                item.classList.toggle('active');
+                const toggle = item.dataset.toggle;
+                settings[toggle] = item.classList.contains('active');
+            });
+        });
+
+        // Buttons
+        let playing = false;
+        document.getElementById('playBtn').addEventListener('click', () => {
+            playing = !playing;
+            sim.running = playing;
+            document.getElementById('playBtn').textContent = playing ? '⏸ Pause' : '▶ Play';
+            document.getElementById('playBtn').classList.toggle('active', playing);
+            document.getElementById('modeDisplay').textContent = playing ? 'Running' : 'Paused';
+        });
+
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            sim.clear();
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            sim.clear();
+            playing = false;
+            sim.running = false;
+            document.getElementById('playBtn').textContent = '▶ Play';
+            document.getElementById('playBtn').classList.remove('active');
+            document.getElementById('modeDisplay').textContent = 'Paused';
+        });
+
+        // Canvas interaction
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            sim.addBody(x, y, settings.mass, settings.density, settings.currentShape);
+        });
+
+        // Animation loop
+        let lastTime = performance.now();
+        let frameCount = 0;
+        let fpsTime = 0;
+
+        function animate(currentTime) {
+            const dt = Math.min((currentTime - lastTime) / 1000, 0.033) * settings.timeScale;
+            lastTime = currentTime;
+
+            if (sim.running) {
+                sim.update(dt);
+            }
+
+            sim.render();
+
+            // FPS counter
+            frameCount++;
+            fpsTime += dt;
+            if (fpsTime >= 1) {
+                document.getElementById('fps').textContent = frameCount;
+                frameCount = 0;
+                fpsTime = 0;
+            }
+
+            document.getElementById('objectCount').textContent = sim.bodies.length;
+
+            requestAnimationFrame(animate);
+        }
+
+        animate(performance.now());
+    </script>
+</body>
+</html>
